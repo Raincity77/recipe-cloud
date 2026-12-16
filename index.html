@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
@@ -172,7 +172,7 @@
   2. SUPABASE_ANON_KEY：Project Settings → API Keys → Publishable key（或旧版 anon public key）
   注意：publishable/anon key 可以放在前端，安全由 Supabase RLS 保证；不要填 service_role/secret key。
 */
-const SUPABASE_URL = "https://zpsuaolmcpxvtyrimmlr.supabase.co";
+const SUPABASE_URL = "sb_publishable_ag7tk0Sb1b9XAgwTNuVimw__4iYAYQz"";
 const SUPABASE_ANON_KEY = "sb_publishable_ag7tk0Sb1b9XAgwTNuVimw__4iYAYQz";
 const BUCKET = "recipe-photos";
 
@@ -187,7 +187,7 @@ if (!window.supabase || !window.supabase.createClient) {
   throw new Error("Supabase CDN failed to load");
 }
 
-const supabase = window.supabase.createClient(SAFE_SUPABASE_URL, SUPABASE_ANON_KEY, {
+const supabaseClient = window.supabase.createClient(SAFE_SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true }
 });
 
@@ -228,9 +228,9 @@ async function init(){
   if(SAFE_SUPABASE_URL !== String(SUPABASE_URL || "").trim().replace(/\/+$/, "")){
     console.warn("SUPABASE_URL 末尾的 /rest/v1/ 已自动去除。");
   }
-  const { data } = await supabase.auth.getSession();
+  const { data } = await supabaseClient.auth.getSession();
   setUser(data.session?.user || null);
-  supabase.auth.onAuthStateChange((_event, session)=>{
+  supabaseClient.auth.onAuthStateChange((_event, session)=>{
     setUser(session?.user || null);
     if(session?.user) handleHashRoute();
   });
@@ -260,7 +260,7 @@ async function signIn(){
   const password = document.getElementById("loginPassword").value;
   const status = document.getElementById("authStatus");
   status.innerHTML = `<span class="spinner"></span>登录中…`;
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
   if(error){ status.textContent = "登录失败：" + error.message; return; }
   status.textContent = "登录成功";
 }
@@ -269,17 +269,17 @@ async function signUp(){
   const password = document.getElementById("loginPassword").value;
   const status = document.getElementById("authStatus");
   status.innerHTML = `<span class="spinner"></span>注册中…`;
-  const { error } = await supabase.auth.signUp({ email, password });
+  const { error } = await supabaseClient.auth.signUp({ email, password });
   if(error){ status.textContent = "注册失败：" + error.message; return; }
   status.textContent = "注册请求已提交。若开启邮箱确认，请先到邮箱确认；若未开启，可直接登录。";
 }
 async function signOut(){
-  await supabase.auth.signOut();
+  await supabaseClient.auth.signOut();
   recipes = [];
 }
 
 async function loadRecipes(){
-  const { data, error } = await supabase.from("recipes").select("*").order("updated_at", { ascending:false });
+  const { data, error } = await supabaseClient.from("recipes").select("*").order("updated_at", { ascending:false });
   if(error){ toast("加载菜谱失败：" + error.message); return; }
   recipes = data || [];
   renderList();
@@ -296,7 +296,7 @@ function setFilter(g){ currentFilter = g; renderList(); renderGroupFilters(); }
 async function signedUrl(path){
   if(!path) return "";
   if(path.startsWith("http")) return path;
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60*60*24*7);
+  const { data, error } = await supabaseClient.storage.from(BUCKET).createSignedUrl(path, 60*60*24*7);
   if(error) return "";
   return data.signedUrl;
 }
@@ -356,7 +356,7 @@ function handlePhotos(e){
     compressImage(file, 1280, .78).then(async dataUrl=>{
       const path = `${currentUser.id}/${uid()}.jpg`;
       const blob = dataUrlToBlob(dataUrl);
-      const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType:"image/jpeg", upsert:true });
+      const { error } = await supabaseClient.storage.from(BUCKET).upload(path, blob, { contentType:"image/jpeg", upsert:true });
       if(error){ toast("图片上传失败：" + error.message); return; }
       editingPhotos.push(path);
       renderPhotoPreview();
@@ -440,11 +440,11 @@ async function saveRecipe(){
   };
   const existing = recipes.find(r=>r.id===id);
   if(existing){
-    const { error } = await supabase.from("recipes").update(payload).eq("id",id).eq("user_id",currentUser.id);
+    const { error } = await supabaseClient.from("recipes").update(payload).eq("id",id).eq("user_id",currentUser.id);
     if(error){ toast("保存失败：" + error.message); return; }
   }else{
     payload.created_at = new Date().toISOString();
-    const { error } = await supabase.from("recipes").insert(payload);
+    const { error } = await supabaseClient.from("recipes").insert(payload);
     if(error){ toast("保存失败：" + error.message); return; }
   }
   closeModal("editorModal");
@@ -491,9 +491,9 @@ async function deleteRecipe(id){
   if(!confirm("确定删除这道菜谱吗？云端数据和图片会一并删除。")) return;
   const r = recipes.find(x=>x.id===id);
   if(r?.photo_paths?.length){
-    await supabase.storage.from(BUCKET).remove(r.photo_paths);
+    await supabaseClient.storage.from(BUCKET).remove(r.photo_paths);
   }
-  const { error } = await supabase.from("recipes").delete().eq("id",id).eq("user_id",currentUser.id);
+  const { error } = await supabaseClient.from("recipes").delete().eq("id",id).eq("user_id",currentUser.id);
   if(error){ toast("删除失败：" + error.message); return; }
   await loadRecipes();
   backHome();
