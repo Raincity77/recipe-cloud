@@ -106,7 +106,7 @@
         <input id="searchInput" placeholder="搜索菜名、食材或做法…" oninput="renderList()" />
       </div>
       <div class="filters" id="groupFilters" style="margin-top:12px"></div>
-      <div class="hint">菜谱和图片保存在 Supabase 云端。换手机后登录同一账号即可浏览；二维码链接打开后仍需登录。</div>
+      <div class="hint">菜谱和图片保存在 Supabase 云端。登录后可管理全部菜谱；二维码扫码者无需登录，只能查看对应菜品的只读页面。</div>
     </div>
     <div id="recipeGrid" class="grid"></div>
     <div id="emptyState" class="empty hidden">还没有菜谱。点右上角「＋ 新增菜谱」，上传菜品照片、食材和做法。</div>
@@ -153,7 +153,7 @@
       <img id="qrImage" alt="菜谱二维码" />
       <div class="qr-url" id="qrUrl"></div>
     </div>
-    <div class="hint">扫码后打开这道菜的专属页面。因为是私密云端版，对方手机需要登录你的账号才能查看；二维码本身不包含密码。</div>
+    <div class="hint">扫码后打开这道菜的公开只读页面，无需登录；对方只能查看这一道菜，不能编辑、删除或看到你的全部菜谱。二维码本身不包含密码。</div>
     <div class="row" style="margin-top:12px">
       <button class="btn primary" onclick="downloadQr()">下载二维码</button>
       <button class="btn ghost" onclick="copyQrUrl()">复制链接</button>
@@ -232,27 +232,51 @@ async function init(){
   setUser(data.session?.user || null);
   supabaseClient.auth.onAuthStateChange((_event, session)=>{
     setUser(session?.user || null);
-    if(session?.user) handleHashRoute();
+    if(session?.user && !getPublicRecipeId()) handleHashRoute();
   });
 }
 
 function setUser(user){
   currentUser = user;
   const toolbar = document.getElementById("headerToolbar");
+  const publicId = getPublicRecipeId();
   if(user){
     toolbar.innerHTML = `
       <span class="userbar">${escapeHtml(user.email || "已登录")}</span>
       <button class="btn small ghost" onclick="openEditor()">＋ 新增</button>
       <button class="btn small ghost" onclick="signOut()">退出</button>`;
     document.getElementById("loginView").classList.add("hidden");
-    document.getElementById("homeView").classList.remove("hidden");
-    loadRecipes();
+    if(publicId){
+      document.getElementById("homeView").classList.add("hidden");
+      openPublicRecipe(publicId);
+    }else{
+      document.getElementById("detailView").classList.add("hidden");
+      document.getElementById("homeView").classList.remove("hidden");
+      loadRecipes();
+    }
   }else{
-    toolbar.innerHTML = "";
+    toolbar.innerHTML = `
+      <button class="btn small ghost" onclick="showLogin()">登录管理菜谱</button>`;
     document.getElementById("homeView").classList.add("hidden");
-    document.getElementById("detailView").classList.add("hidden");
-    document.getElementById("loginView").classList.remove("hidden");
+    if(publicId){
+      document.getElementById("loginView").classList.add("hidden");
+      openPublicRecipe(publicId);
+    }else{
+      document.getElementById("detailView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
   }
+}
+
+function getPublicRecipeId(){
+  const m = (location.hash || "").match(/^#recipe=(.+)$/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
+function showLogin(){
+  document.getElementById("detailView").classList.add("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+  document.getElementById("authStatus").textContent = "";
 }
 
 async function signIn(){
@@ -263,6 +287,9 @@ async function signIn(){
   const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
   if(error){ status.textContent = "登录失败：" + error.message; return; }
   status.textContent = "登录成功";
+  if(getPublicRecipeId()){
+    history.pushState("", document.title, location.pathname + location.search);
+  }
 }
 async function signUp(){
   const email = document.getElementById("loginEmail").value.trim();
@@ -296,9 +323,8 @@ function setFilter(g){ currentFilter = g; renderList(); renderGroupFilters(); }
 async function signedUrl(path){
   if(!path) return "";
   if(path.startsWith("http")) return path;
-  const { data, error } = await supabaseClient.storage.from(BUCKET).createSignedUrl(path, 60*60*24*7);
-  if(error) return "";
-  return data.signedUrl;
+  const { data } = supabaseClient.storage.from(BUCKET).getPublicUrl(path);
+  return data?.publicUrl || "";
 }
 
 async function renderList(){
@@ -452,26 +478,57 @@ async function saveRecipe(){
   toast("已保存到云端");
 }
 
-async function openDetail(id){
+async function openPublicRecipe(id){
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("homeView").classList.add("hidden");
+  const view = document.getElementById("detailView");
+  view.classList.remove("hidden");
+  view.innerHTML = `<div class="card"><div class="spinner"></div>正在加载菜谱…</div>`;
+  const { data, error } = await supabaseClient.from("recipes").select("*").eq("id", id).maybeSingle();
+  if(error || !data){
+    view.innerHTML = `
+      <div class="card">
+        <h2>菜谱不存在或未公开</h2>
+        <p class="hint">请确认二维码链接完整，或这道菜谱是否已被删除。</p>
+        <button class="btn primary" onclick="showLogin()">登录管理菜谱</button>
+      </div>`;
+    return;
+  }
+  renderDetail(data, { publicMode:true });
+}
+
+async function openDetail(id, options = { publicMode:false }){
   const r = recipes.find(x=>x.id===id);
   if(!r) return;
   currentQrRecipeId = id;
   document.getElementById("homeView").classList.add("hidden");
   const view = document.getElementById("detailView");
   view.classList.remove("hidden");
+  renderDetail(r, options);
+}
+
+async function renderDetail(r, options = { publicMode:false }){
   const photos = await Promise.all((r.photo_paths||[]).map(signedUrl));
+  const actions = options.publicMode ? `
+      <div class="detail-actions">
+        <button class="btn ghost" onclick="showLogin()">登录管理菜谱</button>
+      </div>` : `
+      <div class="detail-actions">
+        <button class="btn primary" onclick="openQr('${r.id}')">生成二维码</button>
+        <button class="btn ghost" onclick="openEditor('${r.id}')">编辑</button>
+        <button class="btn danger" onclick="deleteRecipe('${r.id}')">删除</button>
+      </div>`;
+  const backButton = options.publicMode ? "" : `<button onclick="backHome()">←</button>`;
+  const backLabel = options.publicMode ? "公开菜谱" : "菜谱详情";
+  const view = document.getElementById("detailView");
   view.innerHTML = `
-    <div class="backbar"><button onclick="backHome()">←</button><strong>菜谱详情</strong></div>
+    <div class="backbar">${backButton}<strong>${backLabel}</strong></div>
     <div class="card">
       ${photos[0] ? `<img class="hero" src="${photos[0]}" alt="${escapeHtml(r.title)}">` : ""}
       <h2 style="margin:0 0 8px">${escapeHtml(r.title)}</h2>
       <div class="kv"><span class="tag">${escapeHtml(r.group_name || "未分组")}</span>${(r.tags||[]).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join("")}</div>
       ${r.note ? `<div class="hint">${escapeHtml(r.note)}</div>` : ""}
-      <div class="detail-actions">
-        <button class="btn primary" onclick="openQr('${r.id}')">生成二维码</button>
-        <button class="btn ghost" onclick="openEditor('${r.id}')">编辑</button>
-        <button class="btn danger" onclick="deleteRecipe('${r.id}')">删除</button>
-      </div>
+      ${actions}
     </div>
     <div class="card">
       <div class="section-title">食材</div>
@@ -520,10 +577,12 @@ function copyQrUrl(){
 }
 
 function handleHashRoute(){
-  const m = (location.hash || "").match(/^#recipe=(.+)$/);
-  if(m && currentUser){
-    const id = decodeURIComponent(m[1]);
-    if(recipes.some(r=>r.id===id)) openDetail(id);
+  const id = getPublicRecipeId();
+  if(!id) return;
+  if(currentUser){
+    if(recipes.some(r=>r.id===id)) openDetail(id, { publicMode:false });
+  }else{
+    openPublicRecipe(id);
   }
 }
 async function routeAfterLoad(){
