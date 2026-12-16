@@ -1,8 +1,8 @@
-<!DOCTYPE html>
-<!-- saved from url=(0271)https://p9-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/rc/pc/super_tool/5de38bb244ea4206a525ece7734f1f4f.html~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=202612160952095824669048BFAC8DC2B4&rrcfp=935dee89&x-expires=1797991019&x-signature=muFJvlK3%2BNSyNf%2F8GlVERT9pVvU%3D -->
-<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>我的电子菜谱 · 云端版</title>
 <style>
   :root{
@@ -88,9 +88,9 @@
       <h2 style="margin-top:0">登录后查看你的菜谱</h2>
       <p class="hint">云端版使用 Supabase 账号密码登录。只有登录同一账号的手机才能查看和编辑；请不要把账号密码发给别人。</p>
       <label>邮箱</label>
-      <input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com">
+      <input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com" />
       <label>密码</label>
-      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="至少 6 位">
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="至少 6 位" />
       <div class="row" style="margin-top:16px">
         <button class="btn primary" onclick="signIn()">登录</button>
         <button class="btn ghost" onclick="signUp()">注册账号</button>
@@ -103,7 +103,7 @@
   <div id="homeView" class="hidden">
     <div class="card">
       <div class="row">
-        <input id="searchInput" placeholder="搜索菜名、食材或做法…" oninput="renderList()">
+        <input id="searchInput" placeholder="搜索菜名、食材或做法…" oninput="renderList()" />
       </div>
       <div class="filters" id="groupFilters" style="margin-top:12px"></div>
       <div class="hint">菜谱和图片保存在 Supabase 云端。换手机后登录同一账号即可浏览；二维码链接打开后仍需登录。</div>
@@ -117,19 +117,19 @@
 
 <div class="modal" id="editorModal">
   <div class="sheet">
-    <button class="close" onclick="closeModal(&#39;editorModal&#39;)">×</button>
+    <button class="close" onclick="closeModal('editorModal')">×</button>
     <h2 id="editorTitle">新增菜谱</h2>
-    <input type="hidden" id="editId">
+    <input type="hidden" id="editId" />
     <label>菜品照片</label>
-    <input type="file" id="photoInput" accept="image/*" multiple="" onchange="handlePhotos(event)">
+    <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(event)" />
     <div class="photo-preview" id="photoPreview"></div>
     <label>菜名</label>
-    <input id="fTitle" placeholder="例如：番茄炖牛腩">
+    <input id="fTitle" placeholder="例如：番茄炖牛腩" />
     <label>分组</label>
-    <input id="fGroup" list="groupList" placeholder="例如：家常菜 / 荤菜 / 汤羹">
+    <input id="fGroup" list="groupList" placeholder="例如：家常菜 / 荤菜 / 汤羹" />
     <datalist id="groupList"></datalist>
     <label>标签（用逗号分隔，可选）</label>
-    <input id="fTags" placeholder="下饭, 家常, 周末">
+    <input id="fTags" placeholder="下饭, 家常, 周末" />
     <label>备注（可选）</label>
     <textarea id="fNote" placeholder="火候、替换食材、个人口味等"></textarea>
     <label>食材（一行一种，可填用量）</label>
@@ -140,17 +140,17 @@
     <button class="btn small ghost" onclick="addStepRow()">＋ 添加步骤</button>
     <div class="row" style="margin-top:18px">
       <button class="btn primary" onclick="saveRecipe()">保存菜谱</button>
-      <button class="btn ghost" onclick="closeModal(&#39;editorModal&#39;)">取消</button>
+      <button class="btn ghost" onclick="closeModal('editorModal')">取消</button>
     </div>
   </div>
 </div>
 
 <div class="modal" id="qrModal">
   <div class="sheet" style="max-width:460px">
-    <button class="close" onclick="closeModal(&#39;qrModal&#39;)">×</button>
+    <button class="close" onclick="closeModal('qrModal')">×</button>
     <h2>菜品二维码</h2>
     <div class="qr-box">
-      <img id="qrImage" alt="菜谱二维码">
+      <img id="qrImage" alt="菜谱二维码" />
       <div class="qr-url" id="qrUrl"></div>
     </div>
     <div class="hint">扫码后打开这道菜的专属页面。因为是私密云端版，对方手机需要登录你的账号才能查看；二维码本身不包含密码。</div>
@@ -163,20 +163,31 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 /*
   部署前填写：
   1. SUPABASE_URL：Supabase Project Settings → API → Project URL
-  2. SUPABASE_ANON_KEY：Project Settings → API → Project API keys → anon/public
-  注意：anon key 可以放在前端，安全由 Supabase RLS 保证；不要填 service_role key。
+  2. SUPABASE_ANON_KEY：Project Settings → API Keys → Publishable key（或旧版 anon public key）
+  注意：publishable/anon key 可以放在前端，安全由 Supabase RLS 保证；不要填 service_role/secret key。
 */
-const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
-const SUPABASE_ANON_KEY = "YOUR_ANON_PUBLIC_KEY";
+const SUPABASE_URL = "https://zpsuaolmcpxvtyrimmlr.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_ag7tk0Sb1b9XAgwTNuVimw__4iYAYQz";
 const BUCKET = "recipe-photos";
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+function normalizeSupabaseUrl(url){
+  return String(url || "").trim().replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+}
+const SAFE_SUPABASE_URL = normalizeSupabaseUrl(SUPABASE_URL);
+
+if (!window.supabase || !window.supabase.createClient) {
+  document.getElementById("loginView").classList.remove("hidden");
+  document.getElementById("authStatus").innerHTML = "网页依赖的 Supabase 库没有加载成功，请检查网络或刷新页面。";
+  throw new Error("Supabase CDN failed to load");
+}
+
+const supabase = window.supabase.createClient(SAFE_SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true }
 });
 
@@ -200,13 +211,22 @@ function toast(msg){
 function openModal(id){ document.getElementById(id).classList.add("open"); }
 function closeModal(id){ document.getElementById(id).classList.remove("open"); }
 function uid(){ return "r_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8); }
-function isConfigured(){ return SUPABASE_URL.includes("supabase.co") && !SUPABASE_URL.includes("YOUR-PROJECT") && !SUPABASE_ANON_KEY.includes("YOUR_ANON"); }
+function isConfigured(){
+  return SAFE_SUPABASE_URL.startsWith("https://") &&
+    SAFE_SUPABASE_URL.includes(".supabase.co") &&
+    !SAFE_SUPABASE_URL.includes("YOUR-PROJECT") &&
+    SUPABASE_ANON_KEY.length > 20 &&
+    !SUPABASE_ANON_KEY.includes("YOUR_ANON");
+}
 
 async function init(){
   if(!isConfigured()){
     document.getElementById("loginView").classList.remove("hidden");
-    document.getElementById("authStatus").innerHTML = "请先在 HTML 顶部填写 SUPABASE_URL 和 SUPABASE_ANON_KEY。";
+    document.getElementById("authStatus").innerHTML = "请先在 HTML 顶部填写真实的 SUPABASE_URL 和 SUPABASE_ANON_KEY（Publishable key 或 anon key）。";
     return;
+  }
+  if(SAFE_SUPABASE_URL !== String(SUPABASE_URL || "").trim().replace(/\/+$/, "")){
+    console.warn("SUPABASE_URL 末尾的 /rest/v1/ 已自动去除。");
   }
   const { data } = await supabase.auth.getSession();
   setUser(data.session?.user || null);
@@ -507,12 +527,17 @@ function handleHashRoute(){
   }
 }
 async function routeAfterLoad(){
-  await init();
-  handleHashRoute();
+  try {
+    await init();
+    handleHashRoute();
+  } catch (err) {
+    console.error(err);
+    document.getElementById("loginView").classList.remove("hidden");
+    document.getElementById("authStatus").innerHTML = "初始化失败：" + escapeHtml(err?.message || String(err)) + "。请检查 Supabase 地址、密钥和网络。";
+  }
 }
 window.addEventListener("hashchange", handleHashRoute);
 routeAfterLoad();
 </script>
-
-
-</body></html>
+</body>
+</html>
