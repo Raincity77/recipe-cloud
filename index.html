@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<!-- saved from url=(0271)https://p9-flow-sign.byteimg.com/tos-cn-i-ik7evvg4ik/rc/pc/super_tool/5de38bb244ea4206a525ece7734f1f4f.html~tplv-a9rns2rl98-image.image?lk3s=8e244e95&rcl=202612160952095824669048BFAC8DC2B4&rrcfp=935dee89&x-expires=1797991019&x-signature=muFJvlK3%2BNSyNf%2F8GlVERT9pVvU%3D -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>我的电子菜谱 · 云端版</title>
+<style>
+  :root{
+    --bg:#f7f3ec; --card:#fffdf8; --ink:#2f2a24; --muted:#8a7f72;
+    --primary:#b85c38; --primary-dark:#964626; --line:#eadfce;
+    --green:#5f8f62; --shadow:0 10px 30px rgba(80,55,30,.10); --radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}
+  header{position:sticky;top:0;z-index:20;background:rgba(247,243,236,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  header h1{font-size:19px;margin:0;letter-spacing:.5px}
+  .wrap{max-width:980px;margin:0 auto;padding:16px 14px 90px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{border:0;border-radius:12px;padding:10px 14px;font-size:15px;cursor:pointer;background:#eee4d5;color:var(--ink);font-weight:600;transition:.15s}
+  .btn:hover{filter:brightness(.97)}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.primary:hover{background:var(--primary-dark)}
+  .btn.ghost{background:transparent;border:1px solid var(--line)}
+  .btn.small{padding:7px 10px;font-size:13px;border-radius:10px}
+  .btn.danger{background:#fbeae5;color:#a33a22}
+  input,textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:15px;background:#fff;color:var(--ink);outline:none;font-family:inherit}
+  input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font-weight:600}
+  textarea{min-height:92px;resize:vertical}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  .dish{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s}
+  .dish:active{transform:scale(.985)}
+  .dish img{width:100%;height:150px;object-fit:cover;display:block;background:#eee}
+  .dish .info{padding:11px 12px 13px}
+  .dish .title{font-weight:700;font-size:16px;margin-bottom:3px}
+  .dish .meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+  .tag{display:inline-block;background:#f3e7d8;color:#8a5a35;border-radius:999px;padding:2px 9px;font-size:12px;margin-right:5px}
+  .filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .chip{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:14px;cursor:pointer}
+  .chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .empty{text-align:center;color:var(--muted);padding:42px 10px;border:1px dashed var(--line);border-radius:16px}
+  .modal{position:fixed;inset:0;background:rgba(35,25,15,.48);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:0}
+  .modal.open{display:flex}
+  .sheet{background:var(--card);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 26px;animation:up .2s ease}
+  @keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:translateY(0);opacity:1}}
+  @media(min-width:760px){.modal{align-items:center}.sheet{border-radius:22px;max-height:88vh}}
+  .sheet h2{margin:0 0 12px;font-size:20px}
+  .close{float:right;border:0;background:#f0e7da;border-radius:50%;width:34px;height:34px;font-size:18px;cursor:pointer}
+  .hero{width:100%;max-height:340px;object-fit:cover;border-radius:16px;margin-bottom:14px;background:#eee}
+  .section-title{font-size:16px;font-weight:800;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+  .section-title::before{content:"";width:5px;height:18px;background:var(--primary);border-radius:3px}
+  .ingredient{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .step{display:flex;gap:10px;align-items:flex-start;margin-bottom:9px}
+  .step .num{flex:0 0 26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-top:4px}
+  .step textarea{flex:1;min-height:64px}
+  .qr-box{text-align:center;padding:14px;background:#fff;border:1px solid var(--line);border-radius:16px;margin-top:12px}
+  .qr-box img{width:220px;height:220px;image-rendering:pixelated}
+  .qr-url{font-size:12px;color:var(--muted);word-break:break-all;margin-top:8px}
+  .hint{font-size:13px;color:var(--muted);background:#faf4ea;border-left:3px solid var(--primary);padding:10px 12px;border-radius:10px;margin:10px 0}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2f2a24;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:99;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+  .mini{font-size:12px;color:var(--muted)}
+  .photo-preview{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .photo-preview img{width:92px;height:92px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+  .hidden{display:none!important}
+  .detail-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .backbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .backbar button{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer}
+  .kv{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .login-box{max-width:430px;margin:8vh auto}
+  .userbar{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .status{font-size:13px;color:var(--muted);margin-top:8px}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid #d8c9b4;border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍲 我的电子菜谱</h1>
+  <div class="toolbar" id="headerToolbar"></div>
+</header>
+
+<div class="wrap">
+  <div id="loginView" class="hidden">
+    <div class="card login-box">
+      <h2 style="margin-top:0">登录后查看你的菜谱</h2>
+      <p class="hint">云端版使用 Supabase 账号密码登录。只有登录同一账号的手机才能查看和编辑；请不要把账号密码发给别人。</p>
+      <label>邮箱</label>
+      <input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com">
+      <label>密码</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="至少 6 位">
+      <div class="row" style="margin-top:16px">
+        <button class="btn primary" onclick="signIn()">登录</button>
+        <button class="btn ghost" onclick="signUp()">注册账号</button>
+      </div>
+      <div class="status" id="authStatus"></div>
+      <div class="hint">首次使用：先在 Supabase 后台创建用户，或点「注册账号」。如果注册后收不到确认邮件，可在 Supabase Authentication 中关闭邮箱确认，或手动确认用户。</div>
+    </div>
+  </div>
+
+  <div id="homeView" class="hidden">
+    <div class="card">
+      <div class="row">
+        <input id="searchInput" placeholder="搜索菜名、食材或做法…" oninput="renderList()">
+      </div>
+      <div class="filters" id="groupFilters" style="margin-top:12px"></div>
+      <div class="hint">菜谱和图片保存在 Supabase 云端。换手机后登录同一账号即可浏览；二维码链接打开后仍需登录。</div>
+    </div>
+    <div id="recipeGrid" class="grid"></div>
+    <div id="emptyState" class="empty hidden">还没有菜谱。点右上角「＋ 新增菜谱」，上传菜品照片、食材和做法。</div>
+  </div>
+
+  <div id="detailView" class="hidden"></div>
+</div>
+
+<div class="modal" id="editorModal">
+  <div class="sheet">
+    <button class="close" onclick="closeModal(&#39;editorModal&#39;)">×</button>
+    <h2 id="editorTitle">新增菜谱</h2>
+    <input type="hidden" id="editId">
+    <label>菜品照片</label>
+    <input type="file" id="photoInput" accept="image/*" multiple="" onchange="handlePhotos(event)">
+    <div class="photo-preview" id="photoPreview"></div>
+    <label>菜名</label>
+    <input id="fTitle" placeholder="例如：番茄炖牛腩">
+    <label>分组</label>
+    <input id="fGroup" list="groupList" placeholder="例如：家常菜 / 荤菜 / 汤羹">
+    <datalist id="groupList"></datalist>
+    <label>标签（用逗号分隔，可选）</label>
+    <input id="fTags" placeholder="下饭, 家常, 周末">
+    <label>备注（可选）</label>
+    <textarea id="fNote" placeholder="火候、替换食材、个人口味等"></textarea>
+    <label>食材（一行一种，可填用量）</label>
+    <div id="ingredientList"></div>
+    <button class="btn small ghost" onclick="addIngredientRow()">＋ 添加食材</button>
+    <label>做法步骤</label>
+    <div id="stepList"></div>
+    <button class="btn small ghost" onclick="addStepRow()">＋ 添加步骤</button>
+    <div class="row" style="margin-top:18px">
+      <button class="btn primary" onclick="saveRecipe()">保存菜谱</button>
+      <button class="btn ghost" onclick="closeModal(&#39;editorModal&#39;)">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="qrModal">
+  <div class="sheet" style="max-width:460px">
+    <button class="close" onclick="closeModal(&#39;qrModal&#39;)">×</button>
+    <h2>菜品二维码</h2>
+    <div class="qr-box">
+      <img id="qrImage" alt="菜谱二维码">
+      <div class="qr-url" id="qrUrl"></div>
+    </div>
+    <div class="hint">扫码后打开这道菜的专属页面。因为是私密云端版，对方手机需要登录你的账号才能查看；二维码本身不包含密码。</div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" onclick="downloadQr()">下载二维码</button>
+      <button class="btn ghost" onclick="copyQrUrl()">复制链接</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+/*
+  部署前填写：
+  1. SUPABASE_URL：Supabase Project Settings → API → Project URL
+  2. SUPABASE_ANON_KEY：Project Settings → API → Project API keys → anon/public
+  注意：anon key 可以放在前端，安全由 Supabase RLS 保证；不要填 service_role key。
+*/
+const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR_ANON_PUBLIC_KEY";
+const BUCKET = "recipe-photos";
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true }
+});
+
+let currentUser = null;
+let recipes = [];
+let currentFilter = "全部";
+let editingPhotos = [];
+let qrInstance = null;
+let currentQrRecipeId = null;
+
+function escapeHtml(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove("show"), 2400);
+}
+function openModal(id){ document.getElementById(id).classList.add("open"); }
+function closeModal(id){ document.getElementById(id).classList.remove("open"); }
+function uid(){ return "r_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8); }
+function isConfigured(){ return SUPABASE_URL.includes("supabase.co") && !SUPABASE_URL.includes("YOUR-PROJECT") && !SUPABASE_ANON_KEY.includes("YOUR_ANON"); }
+
+async function init(){
+  if(!isConfigured()){
+    document.getElementById("loginView").classList.remove("hidden");
+    document.getElementById("authStatus").innerHTML = "请先在 HTML 顶部填写 SUPABASE_URL 和 SUPABASE_ANON_KEY。";
+    return;
+  }
+  const { data } = await supabase.auth.getSession();
+  setUser(data.session?.user || null);
+  supabase.auth.onAuthStateChange((_event, session)=>{
+    setUser(session?.user || null);
+    if(session?.user) handleHashRoute();
+  });
+}
+
+function setUser(user){
+  currentUser = user;
+  const toolbar = document.getElementById("headerToolbar");
+  if(user){
+    toolbar.innerHTML = `
+      <span class="userbar">${escapeHtml(user.email || "已登录")}</span>
+      <button class="btn small ghost" onclick="openEditor()">＋ 新增</button>
+      <button class="btn small ghost" onclick="signOut()">退出</button>`;
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("homeView").classList.remove("hidden");
+    loadRecipes();
+  }else{
+    toolbar.innerHTML = "";
+    document.getElementById("homeView").classList.add("hidden");
+    document.getElementById("detailView").classList.add("hidden");
+    document.getElementById("loginView").classList.remove("hidden");
+  }
+}
+
+async function signIn(){
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const status = document.getElementById("authStatus");
+  status.innerHTML = `<span class="spinner"></span>登录中…`;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if(error){ status.textContent = "登录失败：" + error.message; return; }
+  status.textContent = "登录成功";
+}
+async function signUp(){
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const status = document.getElementById("authStatus");
+  status.innerHTML = `<span class="spinner"></span>注册中…`;
+  const { error } = await supabase.auth.signUp({ email, password });
+  if(error){ status.textContent = "注册失败：" + error.message; return; }
+  status.textContent = "注册请求已提交。若开启邮箱确认，请先到邮箱确认；若未开启，可直接登录。";
+}
+async function signOut(){
+  await supabase.auth.signOut();
+  recipes = [];
+}
+
+async function loadRecipes(){
+  const { data, error } = await supabase.from("recipes").select("*").order("updated_at", { ascending:false });
+  if(error){ toast("加载菜谱失败：" + error.message); return; }
+  recipes = data || [];
+  renderList();
+}
+
+function renderGroupFilters(){
+  const groups = ["全部", ...Array.from(new Set(recipes.map(r=>r.group_name).filter(Boolean)))];
+  const box = document.getElementById("groupFilters");
+  box.innerHTML = groups.map(g => `<button class="chip ${g===currentFilter?'active':''}" onclick="setFilter('${escapeHtml(g)}')">${escapeHtml(g)}</button>`).join("");
+  document.getElementById("groupList").innerHTML = groups.filter(g=>g!=="全部").map(g=>`<option value="${escapeHtml(g)}">`).join("");
+}
+function setFilter(g){ currentFilter = g; renderList(); renderGroupFilters(); }
+
+async function signedUrl(path){
+  if(!path) return "";
+  if(path.startsWith("http")) return path;
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60*60*24*7);
+  if(error) return "";
+  return data.signedUrl;
+}
+
+async function renderList(){
+  renderGroupFilters();
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const list = recipes.filter(r=>{
+    if(currentFilter !== "全部" && r.group_name !== currentFilter) return false;
+    if(!q) return true;
+    const hay = [r.title,r.group_name,r.note,(r.tags||[]).join(" "),(r.ingredients||[]).join(" "),(r.steps||[]).join(" ")].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+  const grid = document.getElementById("recipeGrid");
+  document.getElementById("emptyState").classList.toggle("hidden", list.length>0);
+  const cards = await Promise.all(list.map(async r=>{
+    const img = await signedUrl(r.photo_paths?.[0]);
+    return `<div class="dish" onclick="openDetail('${r.id}')">
+      ${img ? `<img src="${img}" alt="${escapeHtml(r.title)}">` : `<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:42px;background:#f1e8db">🍽️</div>`}
+      <div class="info">
+        <div class="title">${escapeHtml(r.title)}</div>
+        <div class="meta"><span>${escapeHtml(r.group_name || "未分组")}</span><span>${(r.ingredients||[]).length} 种食材</span></div>
+      </div>
+    </div>`;
+  }));
+  grid.innerHTML = cards.join("");
+}
+
+function openEditor(id){
+  if(!currentUser){ toast("请先登录"); return; }
+  document.getElementById("editorTitle").textContent = id ? "编辑菜谱" : "新增菜谱";
+  document.getElementById("editId").value = id || "";
+  editingPhotos = [];
+  const r = id ? recipes.find(x=>x.id===id) : null;
+  document.getElementById("fTitle").value = r?.title || "";
+  document.getElementById("fGroup").value = r?.group_name || "";
+  document.getElementById("fTags").value = (r?.tags||[]).join(", ");
+  document.getElementById("fNote").value = r?.note || "";
+  editingPhotos = r?.photo_paths ? [...r.photo_paths] : [];
+  renderPhotoPreview();
+  renderIngredientRows(r?.ingredients || [""]);
+  renderStepRows(r?.steps || [""]);
+  openModal("editorModal");
+}
+
+function renderPhotoPreview(){
+  Promise.all(editingPhotos.map(async p=>({p,url:await signedUrl(p)}))).then(items=>{
+    document.getElementById("photoPreview").innerHTML = items.map((it,i)=>`<div style="position:relative"><img src="${it.url || it.p}"><button onclick="removePhoto(${i})" style="position:absolute;top:-8px;right:-8px;border:0;border-radius:50%;width:24px;height:24px;background:#a33a22;color:#fff;cursor:pointer">×</button></div>`).join("");
+  });
+}
+function removePhoto(i){ editingPhotos.splice(i,1); renderPhotoPreview(); }
+
+function handlePhotos(e){
+  const files = Array.from(e.target.files || []);
+  files.forEach(file=>{
+    if(!file.type.startsWith("image/")) return;
+    compressImage(file, 1280, .78).then(async dataUrl=>{
+      const path = `${currentUser.id}/${uid()}.jpg`;
+      const blob = dataUrlToBlob(dataUrl);
+      const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType:"image/jpeg", upsert:true });
+      if(error){ toast("图片上传失败：" + error.message); return; }
+      editingPhotos.push(path);
+      renderPhotoPreview();
+    });
+  });
+  e.target.value = "";
+}
+function compressImage(file, maxSize=1280, quality=.78){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let {width,height} = img;
+        if(Math.max(width,height) > maxSize){
+          const scale = maxSize / Math.max(width,height);
+          width = Math.round(width*scale); height = Math.round(height*scale);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width; canvas.height = height;
+        canvas.getContext("2d").drawImage(img,0,0,width,height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject; img.src = reader.result;
+    };
+    reader.onerror = reject; reader.readAsDataURL(file);
+  });
+}
+function dataUrlToBlob(dataUrl){
+  const [meta, base64] = dataUrl.split(",");
+  const mime = meta.match(/:(.*?);/)[1];
+  const bin = atob(base64);
+  const arr = Uint8Array.from(bin, c=>c.charCodeAt(0));
+  return new Blob([arr], {type:mime});
+}
+
+function renderIngredientRows(items){
+  document.getElementById("ingredientList").innerHTML = items.map(v=>`
+    <div class="row" style="margin-bottom:8px">
+      <input value="${escapeHtml(v)}" placeholder="食材 + 用量，例如：牛腩 500g">
+      <button class="btn small danger" onclick="this.parentElement.remove()">删</button>
+    </div>`).join("");
+}
+function addIngredientRow(){
+  const div = document.createElement("div");
+  div.className = "row"; div.style.marginBottom = "8px";
+  div.innerHTML = `<input placeholder="食材 + 用量"><button class="btn small danger" onclick="this.parentElement.remove()">删</button>`;
+  document.getElementById("ingredientList").appendChild(div);
+}
+function renderStepRows(items){
+  document.getElementById("stepList").innerHTML = items.map(v=>`
+    <div class="step">
+      <div class="num"></div>
+      <textarea placeholder="这一步怎么做">${escapeHtml(v)}</textarea>
+      <button class="btn small danger" onclick="this.parentElement.remove();renumberSteps()">删</button>
+    </div>`).join("");
+  renumberSteps();
+}
+function addStepRow(){
+  const div = document.createElement("div");
+  div.className = "step";
+  div.innerHTML = `<div class="num"></div><textarea placeholder="这一步怎么做"></textarea><button class="btn small danger" onclick="this.parentElement.remove();renumberSteps()">删</button>`;
+  document.getElementById("stepList").appendChild(div);
+  renumberSteps();
+}
+function renumberSteps(){ document.querySelectorAll("#stepList .step").forEach((el,i)=>el.querySelector(".num").textContent=i+1); }
+
+async function saveRecipe(){
+  if(!currentUser){ toast("请先登录"); return; }
+  const id = document.getElementById("editId").value || uid();
+  const title = document.getElementById("fTitle").value.trim();
+  if(!title){ toast("请填写菜名"); return; }
+  const group = document.getElementById("fGroup").value.trim() || "未分组";
+  const tags = document.getElementById("fTags").value.split(",").map(s=>s.trim()).filter(Boolean);
+  const note = document.getElementById("fNote").value.trim();
+  const ingredients = Array.from(document.querySelectorAll("#ingredientList input")).map(i=>i.value.trim()).filter(Boolean);
+  const steps = Array.from(document.querySelectorAll("#stepList textarea")).map(i=>i.value.trim()).filter(Boolean);
+  const payload = {
+    id, user_id: currentUser.id, title, group_name: group, tags, note, ingredients, steps,
+    photo_paths: editingPhotos, updated_at: new Date().toISOString()
+  };
+  const existing = recipes.find(r=>r.id===id);
+  if(existing){
+    const { error } = await supabase.from("recipes").update(payload).eq("id",id).eq("user_id",currentUser.id);
+    if(error){ toast("保存失败：" + error.message); return; }
+  }else{
+    payload.created_at = new Date().toISOString();
+    const { error } = await supabase.from("recipes").insert(payload);
+    if(error){ toast("保存失败：" + error.message); return; }
+  }
+  closeModal("editorModal");
+  await loadRecipes();
+  toast("已保存到云端");
+}
+
+async function openDetail(id){
+  const r = recipes.find(x=>x.id===id);
+  if(!r) return;
+  currentQrRecipeId = id;
+  document.getElementById("homeView").classList.add("hidden");
+  const view = document.getElementById("detailView");
+  view.classList.remove("hidden");
+  const photos = await Promise.all((r.photo_paths||[]).map(signedUrl));
+  view.innerHTML = `
+    <div class="backbar"><button onclick="backHome()">←</button><strong>菜谱详情</strong></div>
+    <div class="card">
+      ${photos[0] ? `<img class="hero" src="${photos[0]}" alt="${escapeHtml(r.title)}">` : ""}
+      <h2 style="margin:0 0 8px">${escapeHtml(r.title)}</h2>
+      <div class="kv"><span class="tag">${escapeHtml(r.group_name || "未分组")}</span>${(r.tags||[]).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join("")}</div>
+      ${r.note ? `<div class="hint">${escapeHtml(r.note)}</div>` : ""}
+      <div class="detail-actions">
+        <button class="btn primary" onclick="openQr('${r.id}')">生成二维码</button>
+        <button class="btn ghost" onclick="openEditor('${r.id}')">编辑</button>
+        <button class="btn danger" onclick="deleteRecipe('${r.id}')">删除</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">食材</div>
+      ${(r.ingredients||[]).length ? r.ingredients.map(x=>`<div class="ingredient"><span>•</span><span>${escapeHtml(x)}</span></div>`).join("") : `<div class="mini">未填写食材</div>`}
+      <div class="section-title">做法</div>
+      ${(r.steps||[]).length ? r.steps.map((s,i)=>`<div class="step"><div class="num">${i+1}</div><div>${escapeHtml(s)}</div></div>`).join("") : `<div class="mini">未填写做法</div>`}
+      ${photos.length>1 ? `<div class="section-title">更多图片</div><div class="photo-preview">${photos.slice(1).map(p=>`<img src="${p}">`).join("")}</div>` : ""}
+    </div>`;
+  window.scrollTo(0,0);
+}
+function backHome(){
+  document.getElementById("detailView").classList.add("hidden");
+  document.getElementById("homeView").classList.remove("hidden");
+  renderList();
+}
+async function deleteRecipe(id){
+  if(!confirm("确定删除这道菜谱吗？云端数据和图片会一并删除。")) return;
+  const r = recipes.find(x=>x.id===id);
+  if(r?.photo_paths?.length){
+    await supabase.storage.from(BUCKET).remove(r.photo_paths);
+  }
+  const { error } = await supabase.from("recipes").delete().eq("id",id).eq("user_id",currentUser.id);
+  if(error){ toast("删除失败：" + error.message); return; }
+  await loadRecipes();
+  backHome();
+  toast("已删除");
+}
+
+function recipeUrl(id){ return `${location.origin}${location.pathname}#recipe=${id}`; }
+function openQr(id){
+  currentQrRecipeId = id;
+  const url = recipeUrl(id);
+  document.getElementById("qrUrl").textContent = url;
+  if(qrInstance) qrInstance.clear();
+  qrInstance = new QRCode(document.getElementById("qrImage"), { text:url, width:220, height:220, correctLevel:QRCode.CorrectLevel.M });
+  openModal("qrModal");
+}
+function downloadQr(){
+  const img = document.querySelector("#qrImage img");
+  if(!img){ toast("二维码尚未生成"); return; }
+  const a = document.createElement("a");
+  a.href = img.src; a.download = `菜谱二维码-${currentQrRecipeId}.png`; a.click();
+}
+function copyQrUrl(){
+  navigator.clipboard.writeText(document.getElementById("qrUrl").textContent).then(()=>toast("链接已复制")).catch(()=>toast("复制失败，请手动选择"));
+}
+
+function handleHashRoute(){
+  const m = (location.hash || "").match(/^#recipe=(.+)$/);
+  if(m && currentUser){
+    const id = decodeURIComponent(m[1]);
+    if(recipes.some(r=>r.id===id)) openDetail(id);
+  }
+}
+async function routeAfterLoad(){
+  await init();
+  handleHashRoute();
+}
+window.addEventListener("hashchange", handleHashRoute);
+routeAfterLoad();
+</script>
+
+
+</body></html>
