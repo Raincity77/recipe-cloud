@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
@@ -163,8 +163,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="./supabase.min.js"></script>
+<script src="./qrcode.min.js"></script>
 <script>
 /*
   部署前填写：
@@ -183,8 +183,8 @@ const SAFE_SUPABASE_URL = normalizeSupabaseUrl(SUPABASE_URL);
 
 if (!window.supabase || !window.supabase.createClient) {
   document.getElementById("loginView").classList.remove("hidden");
-  document.getElementById("authStatus").innerHTML = "网页依赖的 Supabase 库没有加载成功，请检查网络或刷新页面。";
-  throw new Error("Supabase CDN failed to load");
+  document.getElementById("authStatus").innerHTML = "网页自带的 Supabase 库没有加载成功，请确认 supabase.min.js 已和 index.html 一起上传到 GitHub。";
+  throw new Error("Supabase library failed to load");
 }
 
 const supabaseClient = window.supabase.createClient(SAFE_SUPABASE_URL, SUPABASE_ANON_KEY, {
