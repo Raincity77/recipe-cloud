@@ -51,9 +51,23 @@
   .section-title{font-size:16px;font-weight:800;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
   .section-title::before{content:"";width:5px;height:18px;background:var(--primary);border-radius:3px}
   .ingredient{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--line)}
-  .step{display:flex;gap:10px;align-items:flex-start;margin-bottom:9px}
+  .step{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap}
   .step .num{flex:0 0 26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-top:4px}
-  .step textarea{flex:1;min-height:64px}
+  .step .step-main{flex:1;min-width:220px}
+  .step textarea{width:100%;min-height:72px;white-space:pre-wrap}
+  .step-photo-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .step-photo-row img{width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+  .step-photo-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .step-thumb{width:100%;max-width:260px;border-radius:12px;margin:8px 0 4px;display:block;border:1px solid var(--line)}
+  .step-text{white-space:pre-wrap;word-break:break-word}
+  .random-result{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:14px}
+  .random-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer}
+  .random-card img{width:100%;height:130px;object-fit:cover;display:block;background:#eee}
+  .random-card .random-info{padding:10px 12px}
+  .random-card .random-title{font-weight:700;font-size:15px}
+  .random-card .random-meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .random-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .random-controls input{width:110px}
   .qr-box{text-align:center;padding:14px;background:#fff;border:1px solid var(--line);border-radius:16px;margin-top:12px}
   .qr-box img{width:220px;height:220px;image-rendering:pixelated}
   .qr-url{font-size:12px;color:var(--muted);word-break:break-all;margin-top:8px}
@@ -104,6 +118,7 @@
     <div class="card">
       <div class="row">
         <input id="searchInput" placeholder="搜索菜名、食材或做法…" oninput="renderList()" />
+        <button class="btn primary" onclick="openRandomPicker()">🎲 随机点菜</button>
       </div>
       <div class="filters" id="groupFilters" style="margin-top:12px"></div>
       <div class="hint">菜谱和图片保存在 Supabase 云端。登录后可管理全部菜谱；二维码扫码者无需登录，只能查看对应菜品的只读页面。</div>
@@ -161,6 +176,21 @@
   </div>
 </div>
 
+<div class="modal" id="randomModal">
+  <div class="sheet" style="max-width:760px">
+    <button class="close" onclick="closeModal('randomModal')">×</button>
+    <h2>🎲 随机点菜</h2>
+    <div class="random-controls">
+      <label style="margin:0">随机数量</label>
+      <input id="randomCount" type="number" min="1" max="50" value="3" />
+      <button class="btn primary" onclick="drawRandomRecipes()">开始随机</button>
+      <button class="btn ghost" onclick="drawRandomRecipes(true)">重新抽</button>
+    </div>
+    <div class="hint">从当前筛选结果中随机抽取；如果当前有搜索词或分组，只会在筛选后的菜谱里抽。</div>
+    <div id="randomResult" class="random-result"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="./supabase.min.js"></script>
@@ -195,11 +225,17 @@ let currentUser = null;
 let recipes = [];
 let currentFilter = "全部";
 let editingPhotos = [];
+let editingStepPhotos = [];
 let qrInstance = null;
 let currentQrRecipeId = null;
 
 function escapeHtml(s){
   return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s){ return escapeHtml(s); }
+function normalizeStepPhotos(value, stepCount){
+  const arr = Array.isArray(value) ? value : [];
+  return Array.from({length:stepCount}, (_,i)=>arr[i] || "");
 }
 function toast(msg){
   const t = document.getElementById("toast");
@@ -329,13 +365,7 @@ async function signedUrl(path){
 
 async function renderList(){
   renderGroupFilters();
-  const q = document.getElementById("searchInput").value.trim().toLowerCase();
-  const list = recipes.filter(r=>{
-    if(currentFilter !== "全部" && r.group_name !== currentFilter) return false;
-    if(!q) return true;
-    const hay = [r.title,r.group_name,r.note,(r.tags||[]).join(" "),(r.ingredients||[]).join(" "),(r.steps||[]).join(" ")].join(" ").toLowerCase();
-    return hay.includes(q);
-  });
+  const list = getFilteredRecipes();
   const grid = document.getElementById("recipeGrid");
   document.getElementById("emptyState").classList.toggle("hidden", list.length>0);
   const cards = await Promise.all(list.map(async r=>{
@@ -362,9 +392,11 @@ function openEditor(id){
   document.getElementById("fTags").value = (r?.tags||[]).join(", ");
   document.getElementById("fNote").value = r?.note || "";
   editingPhotos = r?.photo_paths ? [...r.photo_paths] : [];
+  const stepTexts = r?.steps?.length ? r.steps : [""];
+  editingStepPhotos = normalizeStepPhotos(r?.step_photos, stepTexts.length);
   renderPhotoPreview();
   renderIngredientRows(r?.ingredients || [""]);
-  renderStepRows(r?.steps || [""]);
+  renderStepRows(stepTexts);
   openModal("editorModal");
 }
 
@@ -433,22 +465,93 @@ function addIngredientRow(){
   document.getElementById("ingredientList").appendChild(div);
 }
 function renderStepRows(items){
-  document.getElementById("stepList").innerHTML = items.map(v=>`
-    <div class="step">
+  editingStepPhotos = normalizeStepPhotos(editingStepPhotos, items.length);
+  document.getElementById("stepList").innerHTML = items.map((v,i)=>`
+    <div class="step" data-step-index="${i}">
       <div class="num"></div>
-      <textarea placeholder="这一步怎么做">${escapeHtml(v)}</textarea>
-      <button class="btn small danger" onclick="this.parentElement.remove();renumberSteps()">删</button>
+      <div class="step-main">
+        <textarea placeholder="这一步怎么做，可直接换行">${escapeHtml(v)}</textarea>
+        <div class="step-photo-row">
+          <label class="btn small ghost" style="margin:0;cursor:pointer">
+            ＋ 步骤图片
+            <input type="file" accept="image/*" style="display:none" onchange="handleStepPhoto(event, ${i})" />
+          </label>
+          <div class="step-photo-actions" id="stepPhotoActions-${i}"></div>
+        </div>
+      </div>
+      <button class="btn small danger" onclick="removeStepRow(this)">删</button>
     </div>`).join("");
   renumberSteps();
+  renderStepPhotoPreviews();
 }
 function addStepRow(){
+  const index = document.querySelectorAll("#stepList .step").length;
+  editingStepPhotos.push("");
   const div = document.createElement("div");
   div.className = "step";
-  div.innerHTML = `<div class="num"></div><textarea placeholder="这一步怎么做"></textarea><button class="btn small danger" onclick="this.parentElement.remove();renumberSteps()">删</button>`;
+  div.dataset.stepIndex = index;
+  div.innerHTML = `<div class="num"></div>
+    <div class="step-main">
+      <textarea placeholder="这一步怎么做，可直接换行"></textarea>
+      <div class="step-photo-row">
+        <label class="btn small ghost" style="margin:0;cursor:pointer">
+          ＋ 步骤图片
+          <input type="file" accept="image/*" style="display:none" onchange="handleStepPhoto(event, ${index})" />
+        </label>
+        <div class="step-photo-actions" id="stepPhotoActions-${index}"></div>
+      </div>
+    </div>
+    <button class="btn small danger" onclick="removeStepRow(this)">删</button>`;
   document.getElementById("stepList").appendChild(div);
   renumberSteps();
+  renderStepPhotoPreviews();
 }
-function renumberSteps(){ document.querySelectorAll("#stepList .step").forEach((el,i)=>el.querySelector(".num").textContent=i+1); }
+function removeStepRow(btn){
+  const row = btn.closest(".step");
+  const index = Number(row.dataset.stepIndex);
+  editingStepPhotos.splice(index, 1);
+  row.remove();
+  reindexStepRows();
+}
+function reindexStepRows(){
+  document.querySelectorAll("#stepList .step").forEach((el,i)=>{
+    el.dataset.stepIndex = i;
+    el.querySelector(".num").textContent = i+1;
+    const input = el.querySelector('input[type="file"]');
+    if(input) input.setAttribute("onchange", `handleStepPhoto(event, ${i})`);
+    const actions = el.querySelector(".step-photo-actions");
+    if(actions) actions.id = `stepPhotoActions-${i}`;
+  });
+  renderStepPhotoPreviews();
+}
+function renumberSteps(){ reindexStepRows(); }
+async function renderStepPhotoPreviews(){
+  await Promise.all(editingStepPhotos.map(async (path,i)=>{
+    const box = document.getElementById(`stepPhotoActions-${i}`);
+    if(!box) return;
+    if(!path){ box.innerHTML = ""; return; }
+    const url = await signedUrl(path);
+    box.innerHTML = `<img src="${url || path}" alt="步骤图片">
+      <button class="btn small danger" onclick="removeStepPhoto(${i})">移除</button>`;
+  }));
+}
+function removeStepPhoto(i){
+  editingStepPhotos[i] = "";
+  renderStepPhotoPreviews();
+}
+function handleStepPhoto(e, index){
+  const file = Array.from(e.target.files || [])[0];
+  if(!file || !file.type.startsWith("image/")) return;
+  compressImage(file, 1280, .78).then(async dataUrl=>{
+    const path = `${currentUser.id}/steps/${uid()}.jpg`;
+    const blob = dataUrlToBlob(dataUrl);
+    const { error } = await supabaseClient.storage.from(BUCKET).upload(path, blob, { contentType:"image/jpeg", upsert:true });
+    if(error){ toast("步骤图片上传失败：" + error.message); return; }
+    editingStepPhotos[index] = path;
+    renderStepPhotoPreviews();
+  });
+  e.target.value = "";
+}
 
 async function saveRecipe(){
   if(!currentUser){ toast("请先登录"); return; }
@@ -459,10 +562,19 @@ async function saveRecipe(){
   const tags = document.getElementById("fTags").value.split(",").map(s=>s.trim()).filter(Boolean);
   const note = document.getElementById("fNote").value.trim();
   const ingredients = Array.from(document.querySelectorAll("#ingredientList input")).map(i=>i.value.trim()).filter(Boolean);
-  const steps = Array.from(document.querySelectorAll("#stepList textarea")).map(i=>i.value.trim()).filter(Boolean);
+  const stepRows = Array.from(document.querySelectorAll("#stepList .step"));
+  const steps = [];
+  const stepPhotos = [];
+  stepRows.forEach((row, i)=>{
+    const text = row.querySelector("textarea").value.trim();
+    if(text){
+      steps.push(text);
+      stepPhotos.push(editingStepPhotos[i] || "");
+    }
+  });
   const payload = {
     id, user_id: currentUser.id, title, group_name: group, tags, note, ingredients, steps,
-    photo_paths: editingPhotos, updated_at: new Date().toISOString()
+    step_photos: stepPhotos, photo_paths: editingPhotos, updated_at: new Date().toISOString()
   };
   const existing = recipes.find(r=>r.id===id);
   if(existing){
@@ -534,7 +646,11 @@ async function renderDetail(r, options = { publicMode:false }){
       <div class="section-title">食材</div>
       ${(r.ingredients||[]).length ? r.ingredients.map(x=>`<div class="ingredient"><span>•</span><span>${escapeHtml(x)}</span></div>`).join("") : `<div class="mini">未填写食材</div>`}
       <div class="section-title">做法</div>
-      ${(r.steps||[]).length ? r.steps.map((s,i)=>`<div class="step"><div class="num">${i+1}</div><div>${escapeHtml(s)}</div></div>`).join("") : `<div class="mini">未填写做法</div>`}
+      ${(r.steps||[]).length ? await Promise.all(r.steps.map(async (s,i)=>{
+        const stepPhotoUrl = r.step_photos?.[i] ? await signedUrl(r.step_photos[i]) : "";
+        const stepPhoto = stepPhotoUrl ? `<img class="step-thumb" src="${stepPhotoUrl}" alt="步骤 ${i+1} 图片">` : "";
+        return `<div class="step"><div class="num">${i+1}</div><div class="step-main"><div class="step-text">${escapeHtml(s)}</div>${stepPhoto}</div></div>`;
+      })).then(rows=>rows.join("")) : `<div class="mini">未填写做法</div>`}
       ${photos.length>1 ? `<div class="section-title">更多图片</div><div class="photo-preview">${photos.slice(1).map(p=>`<img src="${p}">`).join("")}</div>` : ""}
     </div>`;
   window.scrollTo(0,0);
@@ -547,8 +663,9 @@ function backHome(){
 async function deleteRecipe(id){
   if(!confirm("确定删除这道菜谱吗？云端数据和图片会一并删除。")) return;
   const r = recipes.find(x=>x.id===id);
-  if(r?.photo_paths?.length){
-    await supabaseClient.storage.from(BUCKET).remove(r.photo_paths);
+  const allPhotos = [...(r?.photo_paths || []), ...(r?.step_photos || [])].filter(Boolean);
+  if(allPhotos.length){
+    await supabaseClient.storage.from(BUCKET).remove(allPhotos);
   }
   const { error } = await supabaseClient.from("recipes").delete().eq("id",id).eq("user_id",currentUser.id);
   if(error){ toast("删除失败：" + error.message); return; }
@@ -557,6 +674,54 @@ async function deleteRecipe(id){
   toast("已删除");
 }
 
+function getFilteredRecipes(){
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  return recipes.filter(r=>{
+    if(currentFilter !== "全部" && r.group_name !== currentFilter) return false;
+    if(!q) return true;
+    const hay = [r.title,r.group_name,r.note,(r.tags||[]).join(" "),(r.ingredients||[]).join(" "),(r.steps||[]).join(" ")].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+}
+function openRandomPicker(){
+  if(!currentUser){ toast("请先登录"); return; }
+  if(!recipes.length){ toast("还没有菜谱"); return; }
+  document.getElementById("randomResult").innerHTML = "";
+  openModal("randomModal");
+  drawRandomRecipes();
+}
+function shuffleArray(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+async function drawRandomRecipes(){
+  const pool = getFilteredRecipes();
+  const box = document.getElementById("randomResult");
+  if(!pool.length){
+    box.innerHTML = `<div class="hint">当前筛选条件下没有菜谱，请清空搜索或切换分组。</div>`;
+    return;
+  }
+  let count = parseInt(document.getElementById("randomCount").value, 10);
+  if(!Number.isFinite(count) || count < 1) count = 1;
+  count = Math.min(count, pool.length, 50);
+  document.getElementById("randomCount").value = count;
+  const picked = shuffleArray(pool).slice(0, count);
+  box.innerHTML = `<div class="mini">已从 ${pool.length} 道菜中随机抽取 ${picked.length} 道，点击卡片查看。</div>` +
+    await Promise.all(picked.map(async r=>{
+      const img = await signedUrl(r.photo_paths?.[0]);
+      return `<div class="random-card" onclick="closeModal('randomModal');openDetail('${r.id}')">
+        ${img ? `<img src="${img}" alt="${escapeHtml(r.title)}">` : `<div style="height:130px;display:flex;align-items:center;justify-content:center;font-size:38px;background:#f1e8db">🍽️</div>`}
+        <div class="random-info">
+          <div class="random-title">${escapeHtml(r.title)}</div>
+          <div class="random-meta">${escapeHtml(r.group_name || "未分组")} · ${(r.ingredients||[]).length} 种食材</div>
+        </div>
+      </div>`;
+    }));
+}
 function recipeUrl(id){ return `${location.origin}${location.pathname}#recipe=${id}`; }
 function openQr(id){
   currentQrRecipeId = id;
